@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Posture+ — Posture Analysis Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f2f7;
+      --white: #ffffff;
+      --navy: #0d1323;
+      --navy-light: #1a2340;
+      --blue: #2f6bff;
+      --green: #22c7a0;
+      --amber: #ffb648;
+      --red: #ff6b6b;
+      --text-dark: #111827;
+      --text-mid: #374151;
+      --text-muted: #6b7280;
+      --text-faint: #9ca3af;
+      --border: rgba(0,0,0,0.06);
+      --shadow-card: 0 4px 24px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+      --radius-card: 24px;
+      --radius-pill: 999px;
+      --font: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text-dark);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── LAYOUT ── */
+    #app { display: flex; flex-direction: column; height: 100vh; }
+
+    #topbar {
+      height: 64px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 28px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    #below-topbar { display: flex; flex: 1; overflow: hidden; }
+
+    #sidebar {
+      width: 88px;
+      background: var(--navy);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    #content {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    #top-row {
+      display: grid;
+      grid-template-columns: 1fr 0.60fr 0.58fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    #coach-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      height: 142px;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    /* ── TOPBAR ── */
+    #logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    #logo-text { font-size: 18px; font-weight: 700; color: var(--text-dark); letter-spacing: -0.3px; }
+    #logo-text strong { color: var(--blue); font-weight: 800; }
+
+    #tab-nav {
+      display: flex; gap: 2px;
+      background: var(--bg); padding: 4px; border-radius: 12px;
+    }
+    .tab {
+      padding: 7px 15px; border: none; background: transparent;
+      border-radius: 8px; font-family: var(--font); font-size: 13px;
+      font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.18s;
+    }
+    .tab:hover { color: var(--text-dark); background: rgba(0,0,0,0.04); }
+    .tab.active { background: var(--white); color: var(--blue); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+    #topbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+    #notif-btn {
+      position: relative; width: 38px; height: 38px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--white);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    #notif-badge {
+      position: absolute; top: 5px; right: 5px;
+      width: 15px; height: 15px; background: var(--red);
+      color: white; font-size: 9px; font-weight: 700; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--white);
+    }
+    #avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #2f6bff, #6b9dff);
+      color: white; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar-brand {
+      width: 44px; height: 44px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--blue);
+      box-shadow: 0 4px 16px rgba(47,107,255,0.5);
+      margin-bottom: 4px;
+    }
+    .sidebar-icon {
+      width: 44px; height: 44px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      color: #4a5568; cursor: pointer; transition: all 0.2s;
+    }
+    .sidebar-icon:hover { background: var(--navy-light); color: #94a3b8; }
+    .sidebar-icon.active {
+      background: rgba(47,107,255,0.18); color: #93b4ff;
+      box-shadow: 0 0 0 1px rgba(47,107,255,0.3);
+    }
+
+    /* ── HERO PANEL ── */
+    #hero-panel {
+      display: flex; flex-direction: column;
+      padding: 20px; overflow: hidden;
+      background: radial-gradient(ellipse 70% 80% at 45% 40%, #ffffff 0%, #eef1fb 52%, #dde6f5 100%);
+    }
+    #hero-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 6px; flex-shrink: 0; position: relative; z-index: 2;
+    }
+    #hero-title    { font-size: 15px; font-weight: 700; color: var(--text-dark); }
+    #hero-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    #live-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(34,199,160,0.10); color: #22c7a0;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+      padding: 5px 12px; border-radius: var(--radius-pill);
+      border: 1px solid rgba(34,199,160,0.25);
+    }
+    #live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #22c7a0;
+      animation: blink 1.4s ease-in-out infinite;
+    }
+
+    #hero-rings {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 0;
+    }
+
+    #body-container {
+      flex: 1; display: flex; justify-content: center; align-items: center;
+      position: relative; min-height: 0; z-index: 1;
+    }
+
+    #body-svg {
+      height: 100%; max-height: 385px; width: auto;
+      overflow: visible;
+    }
+
+    /* spine */
+    .spine-animated {
+      stroke-dasharray: 9999; stroke-dashoffset: 9999;
+      animation: drawSpine 2.2s cubic-bezier(0.4,0,0.2,1) 0.6s forwards;
+    }
+
+    /* vertebrae */
+    .vertebra {
+      opacity: 0; transform-box: fill-box; transform-origin: center;
+      animation: fadeInDot 0.35s ease forwards;
+    }
+    .vg circle:nth-child(1) { animation-delay: 0.9s; }
+    .vg circle:nth-child(2) { animation-delay: 1.1s; }
+    .vg circle:nth-child(3) { animation-delay: 1.3s; }
+    .vg circle:nth-child(4) { animation-delay: 1.5s; }
+    .vg circle:nth-child(5) { animation-delay: 1.7s; }
+    .vg circle:nth-child(6) { animation-delay: 1.9s; }
+    .vg circle:nth-child(7) { animation-delay: 2.1s; }
+    .vg circle:nth-child(8) { animation-delay: 2.3s; }
+
+    /* hotspot pulses */
+    .pr {
+      transform-box: fill-box; transform-origin: center;
+      animation: pulseRing 2s ease-out infinite;
+    }
+    .pri {
+      transform-box: fill-box; transform-origin: center;
+      animation: pulseRingInner 2s ease-out 0.5s infinite;
+    }
+    #hn  .pr  { animation-delay: 0s;    }
+    #hu  .pr  { animation-delay: 0.65s; }
+    #hl  .pr  { animation-delay: 1.3s;  }
+    #hn  .pri { animation-delay: 0.5s;  }
+    #hu  .pri { animation-delay: 1.15s; }
+    #hl  .pri { animation-delay: 1.8s;  }
+
+    /* annotation cards */
+    .anno-card {
+      position: absolute;
+      display: flex; align-items: center; gap: 9px;
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.75);
+      border-radius: 14px; padding: 9px 13px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.09);
+      white-space: nowrap; z-index: 3;
+      opacity: 0; transform: translateX(8px);
+      animation: fadeInRight 0.5s ease forwards;
+    }
+    #an1 { animation-delay: 1.3s; }
+    #an2 { animation-delay: 1.6s; }
+    #an3 { animation-delay: 1.9s; }
+    .anno-dot   { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .anno-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .anno-value { font-size: 17px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
+    .anno-sub   { font-size: 9px; font-weight: 500; color: var(--text-faint); margin-top: 1px; }
+
+    #hero-status {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(255,182,72,0.13); color: #b07000;
+      border: 1px solid rgba(255,182,72,0.3);
+      font-size: 11px; font-weight: 700;
+      padding: 6px 15px; border-radius: var(--radius-pill);
+      white-space: nowrap; z-index: 2;
+      animation: fadeInUp 0.5s ease 0.8s both;
+    }
+
+    /* camera */
+    #camera-preview { position: absolute; bottom: 46px; left: 16px; z-index: 3; }
+    #cam-screen {
+      width: 92px; height: 68px; background: #080f1c;
+      border-radius: 10px; position: relative; overflow: hidden;
+      border: 1px solid rgba(47,107,255,0.35);
+    }
+    #cam-person { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 28px; height: 42px; }
+    #cam-person::before {
+      content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 13px; height: 13px; border-radius: 50%; background: rgba(47,107,255,0.55);
+    }
+    #cam-person::after {
+      content: ''; position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
+      width: 20px; height: 27px; border-radius: 5px 5px 3px 3px; background: rgba(47,107,255,0.38);
+    }
+    #cam-scanline {
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(47,107,255,0.65), transparent);
+      animation: scanDown 2.5s linear infinite;
+    }
+    .cam-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(47,107,255,0.8); border-style: solid; }
+    .cam-corner.tl { top:3px;    left:3px;  border-width:2px 0 0 2px; }
+    .cam-corner.tr { top:3px;    right:3px; border-width:2px 2px 0 0; }
+    .cam-corner.bl { bottom:3px; left:3px;  border-width:0 0 2px 2px; }
+    .cam-corner.br { bottom:3px; right:3px; border-width:0 2px 2px 0; }
+    #cam-label {
+      display: flex; align-items: center; gap: 4px; margin-top: 5px;
+      font-size: 9px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    #cam-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--red); animation: blink 1s ease-in-out infinite; }
+
+    /* ── SCORE PANEL ── */
+    #score-panel { display: flex; flex-direction: column; padding: 20px; gap: 14px; overflow: hidden; }
+    #score-header { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    #score-title  { font-size: 15px; font-weight: 700; color: var(--text-dark); }
+    #score-period {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      background: var(--bg); padding: 4px 10px; border-radius: var(--radius-pill);
+    }
+    #ring-container { display: flex; justify-content: center; flex-shrink: 0; }
+    #chart-container { flex: 1; min-height: 0; }
+    #chart-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+    #chart-title-lbl { font-size: 12px; font-weight: 600; color: var(--text-mid); }
+    #chart-range-lbl {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      background: var(--bg); padding: 2px 8px; border-radius: var(--radius-pill);
+    }
+    #stat-pills { display: flex; gap: 8px; flex-shrink: 0; }
+    .stat-pill {
+      flex: 1; display: flex; align-items: center; gap: 8px;
+      background: var(--bg); border-radius: 12px; padding: 8px 9px;
+    }
+    .stat-pill-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .stat-pill-val { font-size: 13px; font-weight: 800; color: var(--text-dark); line-height: 1; }
+    .stat-pill-lbl { font-size: 9px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── ALERTS PANEL ── */
+    #alerts-panel { display: flex; flex-direction: column; padding: 20px; gap: 10px; overflow: hidden; }
+    #alerts-header { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    #alerts-title  { font-size: 15px; font-weight: 700; color: var(--text-dark); }
+    #alerts-count  {
+      font-size: 11px; font-weight: 700; color: var(--red);
+      background: rgba(255,107,107,0.10); padding: 4px 10px; border-radius: var(--radius-pill);
+    }
+    #alerts-list { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+    .alert-item {
+      display: flex; gap: 11px;
+      opacity: 0; transform: translateY(8px);
+      animation: fadeInUp 0.4s ease forwards;
+    }
+    .alert-indicator { display: flex; flex-direction: column; align-items: center; width: 11px; flex-shrink: 0; padding-top: 3px; }
+    .alert-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .alert-line { width: 2px; flex: 1; background: var(--border); margin: 3px 0; min-height: 10px; }
+    .alert-item:last-child .alert-line { display: none; }
+    .alert-body { flex: 1; padding-bottom: 9px; }
+    .alert-name { font-size: 12px; font-weight: 700; color: var(--text-dark); margin-bottom: 2px; }
+    .alert-desc { font-size: 10px; font-weight: 500; color: var(--text-muted); line-height: 1.5; margin-bottom: 4px; }
+    .alert-meta { display: flex; align-items: center; gap: 7px; }
+    .alert-sev  {
+      font-size: 9px; font-weight: 700; padding: 2px 7px;
+      border-radius: var(--radius-pill); text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .alert-sev.c { background: rgba(255,107,107,0.12); color: #ff6b6b; }
+    .alert-sev.w { background: rgba(255,182,72,0.12);  color: #ffb648; }
+    .alert-sev.g { background: rgba(34,199,160,0.12);  color: #22c7a0; }
+    .alert-time { font-size: 10px; font-weight: 600; color: var(--text-faint); }
+
+    #fix-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--blue); color: white; border: none; border-radius: 14px;
+      padding: 11px; font-family: var(--font); font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(47,107,255,0.35);
+    }
+    #fix-btn:hover { background: #1a55e8; box-shadow: 0 6px 18px rgba(47,107,255,0.45); transform: translateY(-1px); }
+
+    /* ── COACH CARDS ── */
+    .coach-card {
+      background: var(--white); border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card); border: 1px solid var(--border);
+      padding: 16px 18px; display: flex; align-items: center; gap: 13px;
+      cursor: pointer; transition: all 0.2s;
+      opacity: 0; transform: translateY(12px);
+      animation: fadeInUp 0.5s ease forwards;
+    }
+    #cc1 { animation-delay: 0.35s; }
+    #cc2 { animation-delay: 0.50s; }
+    #cc3 { animation-delay: 0.65s; }
+    .coach-card:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.10); transform: translateY(-2px); }
+    .coach-icon-wrap {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .coach-content { flex: 1; min-width: 0; }
+    .coach-name { font-size: 14px; font-weight: 700; color: var(--text-dark); margin-bottom: 3px; }
+    .coach-desc {
+      font-size: 11px; font-weight: 500; color: var(--text-muted); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .coach-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+    .coach-badge {
+      font-size: 9px; font-weight: 700; padding: 3px 8px;
+      border-radius: var(--radius-pill); text-transform: uppercase; letter-spacing: 0.2px; white-space: nowrap;
+    }
+    .coach-dur { font-size: 20px; font-weight: 800; color: var(--text-dark); line-height: 1; }
+
+    /* ── KEYFRAMES ── */
+    @keyframes drawSpine      { to { stroke-dashoffset: 0; } }
+    @keyframes pulseRing      { 0%{transform:scale(0.6);opacity:0.85;} 100%{transform:scale(2.0);opacity:0;} }
+    @keyframes pulseRingInner { 0%{transform:scale(0.7);opacity:0.65;} 100%{transform:scale(1.55);opacity:0;} }
+    @keyframes fadeInDot      { from{opacity:0;transform:scale(0);} to{opacity:1;transform:scale(1);} }
+    @keyframes fadeInUp       { from{opacity:0;transform:translateY(12px);} to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeInRight    { from{opacity:0;transform:translateX(8px);} to{opacity:1;transform:translateX(0);} }
+    @keyframes blink          { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+    @keyframes scanDown       { 0%{top:0%;} 100%{top:100%;} }
+    @keyframes chartReveal    { from{width:0;} to{width:220px;} }
+
+    #chart-clip-rect { animation: chartReveal 2s cubic-bezier(0.4,0,0.2,1) 0.9s forwards; }
+    #chart-ep        { animation: fadeInDot 0.3s ease 2.8s both; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════ TOPBAR ═══════════════ -->
+  <header id="topbar">
+    <div id="logo">
+      <svg width="32" height="32" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="9" fill="#2f6bff"/>
+        <path d="M16 7 Q18 11 16 16 Q14 21 16 25" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="16" cy="10" r="2" fill="white"/>
+        <circle cx="16" cy="16" r="2" fill="white"/>
+        <circle cx="16" cy="22" r="2" fill="white"/>
+      </svg>
+      <span id="logo-text">Posture<strong>+</strong></span>
+    </div>
+
+    <nav id="tab-nav">
+      <button class="tab active">Overview</button>
+      <button class="tab">Live Monitor</button>
+      <button class="tab">Analytics</button>
+      <button class="tab">AI Coach</button>
+    </nav>
+
+    <div id="topbar-right">
+      <button id="notif-btn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span id="notif-badge">4</span>
+      </button>
+      <div id="avatar">SR</div>
+    </div>
+  </header>
+
+  <!-- ═══════════════ BELOW TOPBAR ═══════════════ -->
+  <div id="below-topbar">
+
+    <!-- ─────── SIDEBAR ─────── -->
+    <nav id="sidebar">
+      <div class="sidebar-brand">
+        <svg width="20" height="20" viewBox="0 0 32 32">
+          <path d="M16 5 Q18.5 10 16 16 Q13.5 22 16 27" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="16" cy="9"  r="2.2" fill="white"/>
+          <circle cx="16" cy="16" r="2.2" fill="white"/>
+          <circle cx="16" cy="23" r="2.2" fill="white"/>
+        </svg>
+      </div>
+
+      <div class="sidebar-icon active" title="Dashboard">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+      </div>
+      <div class="sidebar-icon" title="Body Scan">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="5" r="2"/><path d="M12 7v6M9 10h6M10 13l-1 5M14 13l1 5"/>
+        </svg>
+      </div>
+      <div class="sidebar-icon" title="Analytics">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6"  y1="20" x2="6"  y2="14"/>
+        </svg>
+      </div>
+      <div class="sidebar-icon" title="AI Coach">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+      <div class="sidebar-icon" title="Schedule">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+      </div>
+
+      <div style="flex:1"></div>
+
+      <div class="sidebar-icon" title="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+    </nav>
+
+    <!-- ─────── MAIN CONTENT ─────── -->
+    <main id="content">
+      <div id="top-row">
+
+        <!-- ═══════ HERO PANEL ═══════ -->
+        <section id="hero-panel" class="card">
+          <div id="hero-header">
+            <div>
+              <div id="hero-title">Spinal Analysis</div>
+              <div id="hero-subtitle">Real-time posture mapping · Active session</div>
+            </div>
+            <div id="live-badge"><span id="live-dot"></span>LIVE</div>
+          </div>
+
+          <!-- Concentric rings (decorative, behind figure) -->
+          <div id="hero-rings">
+            <svg viewBox="0 0 500 500" style="width:100%;height:100%">
+              <circle cx="250" cy="250" r="135" fill="none" stroke="rgba(47,107,255,0.065)" stroke-width="1"/>
+              <circle cx="250" cy="250" r="195" fill="none" stroke="rgba(47,107,255,0.045)" stroke-width="1"/>
+              <circle cx="250" cy="250" r="248" fill="none" stroke="rgba(47,107,255,0.025)" stroke-width="1"/>
+            </svg>
+          </div>
+
+          <div id="body-container">
+
+            <!-- ══════════ BODY SVG ══════════ -->
+            <svg id="body-svg" viewBox="0 0 260 500" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="bG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%"   stop-color="#ffffff"/>
+                  <stop offset="38%"  stop-color="#f4f7ff"/>
+                  <stop offset="100%" stop-color="#dae3f5"/>
+                </linearGradient>
+                <linearGradient id="bS" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%"   stop-color="#c6d4ed"/>
+                  <stop offset="100%" stop-color="#a6bad6"/>
+                </linearGradient>
+                <linearGradient id="spG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%"   stop-color="#2f6bff"/>
+                  <stop offset="55%"  stop-color="#5b8fff"/>
+                  <stop offset="100%" stop-color="#7c5cff"/>
+                </linearGradient>
+                <filter id="fR" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="3" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="fA" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="3" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="fGr" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="2.5" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="bodyShadow" x="-15%" y="-4%" width="130%" height="112%">
+                  <feDropShadow dx="0" dy="5" stdDeviation="14" flood-color="rgba(47,107,255,0.11)"/>
+                </filter>
+              </defs>
+
+              <!-- ─── BODY SILHOUETTE ─── -->
+              <g filter="url(#bodyShadow)">
+
+                <!-- Head -->
+                <ellipse cx="130" cy="50" rx="27" ry="32"
+                  fill="url(#bG)" stroke="url(#bS)" stroke-width="1.4"/>
+
+                <!-- Neck -->
+                <path d="M 120 80 L 120 112 L 140 112 L 140 80 Z"
+                  fill="url(#bG)" stroke="url(#bS)" stroke-width="1.3" stroke-linejoin="round"/>
+
+                <!-- Left arm -->
+                <path d="M 66 148
+                  C 57 156 50 172 48 192
+                  C 46 212 48 236 50 256
+                  C 52 274 54 290 56 304
+                  C 58 316 60 324 64 327
+                  C 68 330 72 328 74 322
+                  C 76 316 75 304 73 290
+                  C 71 274 69 256 69 236
+                  C 69 216 72 198 78 182
+                  C 82 168 84 156 82 148 Z"
+                  fill="url(#bG)" stroke="url(#bS)" stroke-width="1.4"/>
+
+                <!-- Right arm (mirror: new_x = 260 - old_x) -->
+                <path d="M 194 148
+                  C 203 156 210 172 212 192
+                  C 214 212 212 236 210 256
+                  C 208 274 206 290 204 304
+                  C 202 316 200 324 196 327
+                  C 192 330 188 328 186 322
+                  C 184 316 185 304 187 290
+                  C 189 274 191 256 191 236
+                  C 191 216 188 198 182 182
+                  C 178 168 176 156 178 148 Z"
+                  fill="url(#bG)" stroke="url(#bS)" stroke-width="1.4"/>
+
+                <!-- Torso: neck base → left shoulder arc → torso body → right shoulder arc -->
+                <path d="
+                  M 120 112
+                  C 104 114 86 122 72 138
+                  C 64 148 62 160 64 172
+                  C 65 177 68 180 74 180
+                  L 74 178
+                  L 76 256
+                  C 76 270 78 284 80 296
+                  C 82 308 84 320 84 332
+                  L 176 332
+                  C 176 320 178 308 180 296
+                  C 182 284 184 270 184 256
+                  L 186 178
+                  L 186 180
+                  C 192 180 195 177 196 172
+                  C 198 160 196 148 188 138
+                  C 174 122 156 114 140 112 Z"
+                  fill="url(#bG)" stroke="url(#bS)" stroke-width="1.4"/>
+
+                <!-- Left leg -->
+                <path d="M 84 330
+                  C 82 346 80 364 80 382
+                  C 80 404 82 426 84 444
+                  C 86 460 88 474 90 483
+                  C 92 490 96 496 102 496
+                  C 108 496 112 490 114 482
+                  C 116 472 116 456 114 438
+                  C 112 418 112 398 112 378
+                  C 112 360 114 342 118 330 Z"
+                  fill="url(#bG)" stroke="url(#bS)" stroke-width="1.4"/>
+
+                <!-- Right leg (mirror) -->
+                <path d="M 176 330
+                  C 178 346 180 364 180 382
+                  C 180 404 178 426 176 444
+                  C 174 460 172 474 170 483
+                  C 168 490 164 496 158 496
+                  C 152 496 148 490 146 482
+                  C 144 472 144 456 146 438
+                  C 148 418 148 398 148 378
+                  C 148 360 146 342 142 330 Z"
+                  fill="url(#bG)" stroke="url(#bS)" stroke-width="1.4"/>
+              </g>
+
+              <!-- ─── SPINE ─── -->
+              <path class="spine-animated"
+                d="M 130 112 C 132 132,134 154,133 178 C 132 202,130 226,130 250 C 130 274,133 298,133 322 C 133 346,131 362,130 382"
+                fill="none" stroke="url(#spG)" stroke-width="3" stroke-linecap="round"/>
+
+              <!-- Vertebrae -->
+              <g class="vg">
+                <circle class="vertebra" cx="131" cy="120" r="3.5" fill="#2f6bff"/>
+                <circle class="vertebra" cx="132" cy="142" r="3"   fill="#2f6bff"/>
+                <circle class="vertebra" cx="133" cy="166" r="3"   fill="#4a7fff"/>
+                <circle class="vertebra" cx="132" cy="192" r="3"   fill="#4a7fff"/>
+                <circle class="vertebra" cx="131" cy="220" r="3"   fill="#5b8fff"/>
+                <circle class="vertebra" cx="131" cy="250" r="3"   fill="#6b9bff"/>
+                <circle class="vertebra" cx="133" cy="296" r="3"   fill="#7c5cff"/>
+                <circle class="vertebra" cx="131" cy="358" r="3.5" fill="#7c5cff"/>
+              </g>
+
+              <!-- ─── HOTSPOT 1: Forward Head — Red ─── -->
+              <g id="hn" transform="translate(108,120)">
+                <circle class="pr"  r="16" fill="none" stroke="#ff6b6b" stroke-width="1.5"/>
+                <circle class="pri" r="10" fill="none" stroke="#ff6b6b" stroke-width="1.5"/>
+                <circle r="5.5" fill="#ff6b6b" filter="url(#fR)"/>
+                <circle r="2.2" fill="white"/>
+              </g>
+              <line x1="114" y1="120" x2="232" y2="118"
+                stroke="#ff6b6b" stroke-width="1" stroke-dasharray="4,3" opacity="0.45"/>
+
+              <!-- ─── HOTSPOT 2: Rounded Shoulders — Amber ─── -->
+              <g id="hu" transform="translate(108,188)">
+                <circle class="pr"  r="16" fill="none" stroke="#ffb648" stroke-width="1.5"/>
+                <circle class="pri" r="10" fill="none" stroke="#ffb648" stroke-width="1.5"/>
+                <circle r="5.5" fill="#ffb648" filter="url(#fA)"/>
+                <circle r="2.2" fill="white"/>
+              </g>
+              <line x1="114" y1="188" x2="232" y2="186"
+                stroke="#ffb648" stroke-width="1" stroke-dasharray="4,3" opacity="0.45"/>
+
+              <!-- ─── HOTSPOT 3: Lumbar — Green ─── -->
+              <g id="hl" transform="translate(108,318)">
+                <circle class="pr"  r="16" fill="none" stroke="#22c7a0" stroke-width="1.5"/>
+                <circle class="pri" r="10" fill="none" stroke="#22c7a0" stroke-width="1.5"/>
+                <circle r="5.5" fill="#22c7a0" filter="url(#fGr)"/>
+                <circle r="2.2" fill="white"/>
+              </g>
+              <line x1="114" y1="318" x2="232" y2="316"
+                stroke="#22c7a0" stroke-width="1" stroke-dasharray="4,3" opacity="0.45"/>
+
+            </svg><!-- end body-svg -->
+
+            <!-- ─── FLOATING ANNOTATION CARDS ─── -->
+            <!-- top % is relative to #hero-panel -->
+            <div class="anno-card" id="an1" style="top:28%;right:14px;">
+              <div class="anno-dot" style="background:#ff6b6b"></div>
+              <div>
+                <div class="anno-label">Forward Head</div>
+                <div class="anno-value" style="color:#ff6b6b">+2.4cm</div>
+                <div class="anno-sub">from neutral axis</div>
+              </div>
+            </div>
+
+            <div class="anno-card" id="an2" style="top:44%;right:14px;">
+              <div class="anno-dot" style="background:#ffb648"></div>
+              <div>
+                <div class="anno-label">Shoulder Roll</div>
+                <div class="anno-value" style="color:#ffb648">14°</div>
+                <div class="anno-sub">left elevated</div>
+              </div>
+            </div>
+
+            <div class="anno-card" id="an3" style="top:62%;right:14px;">
+              <div class="anno-dot" style="background:#22c7a0"></div>
+              <div>
+                <div class="anno-label">Lumbar Curve</div>
+                <div class="anno-value" style="color:#22c7a0">Normal</div>
+                <div class="anno-sub">32° lordosis ✓</div>
+              </div>
+            </div>
+
+          </div><!-- end body-container -->
+
+          <!-- Status badge -->
+          <div id="hero-status">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Posture needs attention — 2 active issues
+          </div>
+
+          <!-- Camera preview -->
+          <div id="camera-preview">
+            <div id="cam-screen">
+              <div id="cam-person"></div>
+              <div id="cam-scanline"></div>
+              <div class="cam-corner tl"></div>
+              <div class="cam-corner tr"></div>
+              <div class="cam-corner bl"></div>
+              <div class="cam-corner br"></div>
+            </div>
+            <div id="cam-label"><span id="cam-dot"></span>Camera Active</div>
+          </div>
+
+        </section><!-- end hero-panel -->
+
+        <!-- ═══════ SCORE PANEL ═══════ -->
+        <section id="score-panel" class="card">
+          <div id="score-header">
+            <div id="score-title">Posture Score</div>
+            <div id="score-period">Today</div>
+          </div>
+
+          <div id="ring-container">
+            <svg viewBox="0 0 130 130" width="124" height="124">
+              <defs>
+                <linearGradient id="rG" x1="1" y1="0" x2="0" y2="1">
+                  <stop offset="0%"  stop-color="#2f6bff"/>
+                  <stop offset="100%" stop-color="#22c7a0"/>
+                </linearGradient>
+              </defs>
+              <!-- Track -->
+              <circle cx="65" cy="65" r="54" fill="none" stroke="#eef0f5" stroke-width="10"/>
+              <!-- Score arc: circumference=339.29, 84%→dashoffset=54.29 (JS sets this) -->
+              <circle id="score-ring" cx="65" cy="65" r="54"
+                fill="none" stroke="url(#rG)" stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="339.29"
+                stroke-dashoffset="339.29"
+                transform="rotate(-90,65,65)"
+                style="transition:stroke-dashoffset 1.8s cubic-bezier(0.4,0,0.2,1)"/>
+              <text x="65" y="55" text-anchor="middle"
+                font-family="Plus Jakarta Sans,sans-serif" font-size="34" font-weight="800" fill="#111827">84</text>
+              <text x="65" y="70" text-anchor="middle"
+                font-family="Plus Jakarta Sans,sans-serif" font-size="11" font-weight="600" fill="#6b7280">out of 100</text>
+              <text x="65" y="84" text-anchor="middle"
+                font-family="Plus Jakarta Sans,sans-serif" font-size="10" font-weight="700" fill="#22c7a0">Good &#9650;</text>
+            </svg>
+          </div>
+
+          <!-- Line chart -->
+          <div id="chart-container">
+            <div id="chart-label-row">
+              <span id="chart-title-lbl">Today's Trend</span>
+              <span id="chart-range-lbl">8h</span>
+            </div>
+            <!--
+              Data: 9am-4pm scores: 72,68,75,79,74,82,86,84
+              Y = 72 - ((score-60)/35)*68  [ViewBox 220×72, min=60, max=95]
+              X: 0,31,63,94,125,157,188,220  Y: 49,57,43,35,45,29,22,25
+            -->
+            <svg viewBox="0 0 220 74" width="100%" height="74" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="aG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%"   stop-color="#2f6bff" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#2f6bff" stop-opacity="0"/>
+                </linearGradient>
+                <clipPath id="cP">
+                  <rect id="chart-clip-rect" x="0" y="0" width="0" height="74"/>
+                </clipPath>
+              </defs>
+              <!-- Area -->
+              <path d="M 0,49 C 10,52 21,58 31,57 C 42,56 52,40 63,43 C 74,46 83,32 94,35 C 105,38 114,47 125,45 C 136,43 147,26 157,29 C 168,32 178,19 188,22 C 199,24 209,24 220,25 L 220,74 L 0,74 Z"
+                fill="url(#aG)" clip-path="url(#cP)"/>
+              <!-- Line -->
+              <path d="M 0,49 C 10,52 21,58 31,57 C 42,56 52,40 63,43 C 74,46 83,32 94,35 C 105,38 114,47 125,45 C 136,43 147,26 157,29 C 168,32 178,19 188,22 C 199,24 209,24 220,25"
+                fill="none" stroke="#2f6bff" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+                clip-path="url(#cP)"/>
+              <!-- Endpoint -->
+              <circle id="chart-ep" cx="220" cy="25" r="4" fill="#2f6bff" opacity="0"/>
+              <!-- X labels -->
+              <text x="0"   y="73" font-size="8" fill="#9ca3af" font-family="Plus Jakarta Sans,sans-serif" font-weight="600">9am</text>
+              <text x="58"  y="73" font-size="8" fill="#9ca3af" font-family="Plus Jakarta Sans,sans-serif" font-weight="600">11am</text>
+              <text x="120" y="73" font-size="8" fill="#9ca3af" font-family="Plus Jakarta Sans,sans-serif" font-weight="600">1pm</text>
+              <text x="182" y="73" font-size="8" fill="#9ca3af" font-family="Plus Jakarta Sans,sans-serif" font-weight="600">3pm</text>
+            </svg>
+          </div>
+
+          <!-- Stat pills -->
+          <div id="stat-pills">
+            <div class="stat-pill">
+              <div class="stat-pill-icon" style="background:rgba(34,199,160,0.12);color:#22c7a0">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="2 8 6 3 10 8"/>
+                </svg>
+              </div>
+              <div><div class="stat-pill-val">+12%</div><div class="stat-pill-lbl">vs yesterday</div></div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-icon" style="background:rgba(47,107,255,0.10);color:#2f6bff">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="6" cy="6" r="5"/><path d="M6 3v3l2 1.5"/>
+                </svg>
+              </div>
+              <div><div class="stat-pill-val">4.2h</div><div class="stat-pill-lbl">Good posture</div></div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-pill-icon" style="background:rgba(255,182,72,0.12);color:#ffb648">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M6 1L1 10h10L6 1z"/><line x1="6" y1="5" x2="6" y2="7.5"/>
+                </svg>
+              </div>
+              <div><div class="stat-pill-val">7</div><div class="stat-pill-lbl">Alerts today</div></div>
+            </div>
+          </div>
+
+        </section><!-- end score-panel -->
+
+        <!-- ═══════ ALERTS PANEL ═══════ -->
+        <section id="alerts-panel" class="card">
+          <div id="alerts-header">
+            <div id="alerts-title">Live Alerts</div>
+            <div id="alerts-count">4 active</div>
+          </div>
+
+          <div id="alerts-list">
+
+            <div class="alert-item" style="animation-delay:0.10s">
+              <div class="alert-indicator">
+                <div class="alert-dot" style="background:#ff6b6b"></div>
+                <div class="alert-line"></div>
+              </div>
+              <div class="alert-body">
+                <div class="alert-name">Forward Head Posture</div>
+                <div class="alert-desc">Head displaced 2.4cm anterior of neutral. Engage deep neck flexors.</div>
+                <div class="alert-meta"><span class="alert-sev c">Critical</span><span class="alert-time">Just now</span></div>
+              </div>
+            </div>
+
+            <div class="alert-item" style="animation-delay:0.22s">
+              <div class="alert-indicator">
+                <div class="alert-dot" style="background:#ffb648"></div>
+                <div class="alert-line"></div>
+              </div>
+              <div class="alert-body">
+                <div class="alert-name">Rounded Shoulders</div>
+                <div class="alert-desc">Left shoulder elevated 14°. Perform scapular retraction exercise.</div>
+                <div class="alert-meta"><span class="alert-sev w">Warning</span><span class="alert-time">2 min ago</span></div>
+              </div>
+            </div>
+
+            <div class="alert-item" style="animation-delay:0.34s">
+              <div class="alert-indicator">
+                <div class="alert-dot" style="background:#ffb648"></div>
+                <div class="alert-line"></div>
+              </div>
+              <div class="alert-body">
+                <div class="alert-name">Screen Distance</div>
+                <div class="alert-desc">Monitor closer than 50cm. Move screen back to reduce eye strain.</div>
+                <div class="alert-meta"><span class="alert-sev w">Warning</span><span class="alert-time">8 min ago</span></div>
+              </div>
+            </div>
+
+            <div class="alert-item" style="animation-delay:0.46s">
+              <div class="alert-indicator">
+                <div class="alert-dot" style="background:#22c7a0"></div>
+              </div>
+              <div class="alert-body">
+                <div class="alert-name">Lumbar Support</div>
+                <div class="alert-desc">Lower back curvature within normal range. Maintain current position.</div>
+                <div class="alert-meta"><span class="alert-sev g">Good</span><span class="alert-time">Ongoing</span></div>
+              </div>
+            </div>
+
+          </div><!-- end alerts-list -->
+
+          <button id="fix-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <polyline points="13 2 13 9 20 9"/>
+              <path d="M3 15a9 9 0 1 0 17.83-2"/>
+            </svg>
+            Fix Now — AI Guided
+          </button>
+
+        </section><!-- end alerts-panel -->
+
+      </div><!-- end top-row -->
+
+      <!-- ═══════ COACH ROW ═══════ -->
+      <div id="coach-row">
+
+        <div class="coach-card" id="cc1">
+          <div class="coach-icon-wrap" style="background:rgba(255,107,107,0.10)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="5" r="2.5"/>
+              <path d="M12 7.5v5M9 10.5h6"/>
+              <path d="M10 17l2-2 2 2M12 15v4"/>
+            </svg>
+          </div>
+          <div class="coach-content">
+            <div class="coach-name">Chin Tuck</div>
+            <div class="coach-desc">Retract chin parallel to floor. Hold 5s, repeat 10×. Reduces forward head posture.</div>
+          </div>
+          <div class="coach-meta">
+            <div class="coach-badge" style="background:rgba(255,107,107,0.10);color:#ff6b6b">Urgent</div>
+            <div class="coach-dur">30s</div>
+          </div>
+        </div>
+
+        <div class="coach-card" id="cc2">
+          <div class="coach-icon-wrap" style="background:rgba(255,182,72,0.10)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffb648" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="5" r="2.5"/>
+              <path d="M12 7.5v4M6 11 Q9 9 12 11 Q15 9 18 11"/>
+              <path d="M8 15 L6 18M16 15 L18 18"/>
+            </svg>
+          </div>
+          <div class="coach-content">
+            <div class="coach-name">Scapular Squeeze</div>
+            <div class="coach-desc">Pull shoulder blades together firmly. Hold 3s, release. 15 reps corrects rounding.</div>
+          </div>
+          <div class="coach-meta">
+            <div class="coach-badge" style="background:rgba(255,182,72,0.10);color:#ffb648">Recommended</div>
+            <div class="coach-dur">45s</div>
+          </div>
+        </div>
+
+        <div class="coach-card" id="cc3">
+          <div class="coach-icon-wrap" style="background:rgba(47,107,255,0.10)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f6bff" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="4" r="2"/>
+              <path d="M12 6v7M9 9h6M10 13l-2 7M14 13l2 7"/>
+            </svg>
+          </div>
+          <div class="coach-content">
+            <div class="coach-name">Standing Reset</div>
+            <div class="coach-desc">Stand tall, arms at sides. Roll shoulders back 3×. Full postural reset in 2 minutes.</div>
+          </div>
+          <div class="coach-meta">
+            <div class="coach-badge" style="background:rgba(47,107,255,0.10);color:#2f6bff">Break Due</div>
+            <div class="coach-dur">2 min</div>
+          </div>
+        </div>
+
+      </div><!-- end coach-row -->
+
+    </main>
+  </div><!-- end below-topbar -->
+</div><!-- end app -->
+
+<script>
+window.addEventListener('load', () => {
+
+  // Score ring: transition from 339.29 (empty) → 54.29 (84%)
+  setTimeout(() => {
+    const r = document.getElementById('score-ring');
+    if (r) r.style.strokeDashoffset = '54.29';
+  }, 350);
+
+  // Tab nav
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+    });
+  });
+
+  // Sidebar icon nav
+  document.querySelectorAll('.sidebar-icon').forEach(i => {
+    i.addEventListener('click', () => {
+      document.querySelectorAll('.sidebar-icon').forEach(x => x.classList.remove('active'));
+      i.classList.add('active');
+    });
+  });
+
+  // Coach card border highlight on hover
+  document.querySelectorAll('.coach-card').forEach(c => {
+    c.addEventListener('mouseenter', () => c.style.borderColor = 'rgba(47,107,255,0.14)');
+    c.addEventListener('mouseleave', () => c.style.borderColor = 'rgba(0,0,0,0.06)');
+  });
+
+  // Fix Now button
+  const btn = document.getElementById('fix-btn');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      btn.textContent = 'Starting guided session...';
+      btn.style.background = '#22c7a0';
+      btn.style.boxShadow = '0 4px 14px rgba(34,199,160,0.4)';
+      setTimeout(() => {
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="13 2 13 9 20 9"/><path d="M3 15a9 9 0 1 0 17.83-2"/></svg> Fix Now — AI Guided`;
+        btn.style.background = '#2f6bff';
+        btn.style.boxShadow = '0 4px 14px rgba(47,107,255,0.35)';
+      }, 2000);
+    });
+  }
+
+});
+</script>
+</body>
+</html>
